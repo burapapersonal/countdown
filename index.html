@@ -592,7 +592,9 @@ const CONFIG = {
   utcOffsetHours: 7,                      // นับตามเวลาประเทศไทย
   formEndpoint: 'https://formspree.io/f/xppradav',   // คำอธิษฐานของป๋วยส่งเข้าเมลนี้
   // ข้อความบนการ์ดตอนเที่ยงคืน
-  newYear: ['ขอบคุณที่อยู่ข้าง{me}นะ', 'ปีนี้{me}ขออยู่ข้าง{her}ทุกวันเลย', 'รัก{her}ที่สุด'],
+  newYearTitle: 'หวัดดีปีใหม่คับ{her}',
+  newYear: ['ปีนี้ผ่านอะไรกันมาเยอะแยะเลยคับ', 'กินทั้งขนมทั้งของแซ่บเยอะแยะด้วยกัน', 'สุขบ้าง หนุกบ้าง ทุกข์บ้าง',
+            'แต่{me}ให้ปีนี้เป็นปีที่โคตรแจ๋วที่สุดในชีวิต{me}จริงๆ เลยคับ', 'ปีหน้าก็ม่วนจอยกว่านี้กันอีกนะคับบบ', 'ดีใจที่ได้พบ{her}คับ'],
   // คำที่หมีพูดระหว่างรอ และหลังเที่ยงคืน (สั้นๆ)
   waitLines:  ['นับด้วยกันนะ', '{her}หนาวไหม', 'ดาวเยอะจัง', 'อยู่ด้วยกันนะ', 'ตื่นเต้นจัง', 'รัก{her}นะ', 'อีกนิดเดียว'],
   partyLines: ['สวัสดีปีใหม่!', 'รัก{her}นะ', 'ปีนี้ก็อยู่ด้วยกันนะ', 'พลุสวยจัง', 'ขอบคุณที่มี{her}นะ'],
@@ -1230,7 +1232,7 @@ function build(v) {
     if (started) parts.push(line('p', 'hint', ICONS.tap + '<span>แตะท้องฟ้าตรงไหนก็ได้ เพื่อจุดพลุ</span>'));
   } else if (v === 'party') {
     parts.push(line('p', 'kicker', fill('1 มกราคม {year}')));
-    parts.push(line('h1', 'title', fill('สวัสดีปีใหม่นะ{her}')));
+    parts.push(line('h1', 'title', fill(CONFIG.newYearTitle)));
     CONFIG.newYear.forEach(t => parts.push(line('p', 'body', fill(t))));
     parts.push(line('p', 'sign', fill('จาก {me}')));
     if (!started) actions.append(button('เปิดเพลงแล้วฉลองด้วยกัน', 'note', 'primary pulse', start));
