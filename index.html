@@ -1051,7 +1051,7 @@ const FW_COLORS = [['#ff8fab','#ffe0ea'], ['#ffd166','#fff5cf'], ['#8fe3c1','#e8
                    ['#8cc8ff','#e6f3ff'], ['#ff7b7b','#ffd166'], ['#ffffff','#ffd6e0']];
 let liveFw = 0;
 function fire({ x, y, kind = 'ring', scale = 1, far = false, colors = any(FW_COLORS) }) {
-  if (liveFw >= 9 || document.hidden) return;
+  if (liveFw >= 18 || document.hidden) return;
   liveFw++;
   if (RM) { burst(x, y, colors, kind, scale, far); return; }
   const y0 = 640, g = el('g', { opacity: far ? .6 : 1 });
@@ -1112,9 +1112,15 @@ function randomFire(opts = {}) {
   fire({ x:rand(v.x0 + 60, v.x1 - 60), y:rand(top, bot), kind:Math.random() < .2 ? 'heart' : Math.random() < .2 ? 'willow' : 'ring', ...opts });
 }
 function finale() {
-  const plan = [0, 350, 800, 1100, 1600, 2000, 2300, 2900, 3300, 3600, 4200, 4600, 5000, 5600, 6100, 6800];
-  plan.forEach((ms, i) => setTimeout(() => randomFire({ scale:rand(1, 1.35), kind: i === 15 ? 'heart' : i % 5 === 4 ? 'willow' : 'ring' }), ms));
-  setTimeout(() => { const v = view(); fire({ x:(v.x0 + v.x1) / 2, y:skyBand()[0] + 60, kind:'heart', scale:1.4, colors:['#ff6b8b','#ffd6e0'] }); }, 7800);
+  // พลุรัว ~15 วินาที: ยิงทีละ 1-3 ลูก ถี่ขึ้นเรื่อยๆ แล้วปิดท้ายด้วยหัวใจใหญ่
+  let ms = 0;
+  for (let i = 0; i < 48; i++) {
+    const shots = i > 30 ? 3 : i > 12 ? 2 : 1;
+    for (let k = 0; k < shots; k++)
+      setTimeout(() => randomFire({ scale:rand(.95, 1.4), kind: Math.random() < .18 ? 'heart' : Math.random() < .22 ? 'willow' : 'ring' }), ms + k * 120);
+    ms += i < 12 ? 420 : 280;
+  }
+  setTimeout(() => { const v = view(); fire({ x:(v.x0 + v.x1) / 2, y:skyBand()[0] + 60, kind:'heart', scale:1.5, colors:['#ff6b8b','#ffd6e0'] }); }, ms + 500);
 }
 world.addEventListener('pointerdown', e => {
   const p = svgPt(e.clientX, e.clientY), v = view();
@@ -1125,12 +1131,12 @@ function ambient() {
   if (!RM) {
     if (state === 'count') randomFire({ far:true, scale:rand(.4, .6) });
     else if (state === 'party') {
-      if (Date.now() - partyAt < 120000) randomFire({ scale:rand(.8, 1.1) });
+      if (Date.now() - partyAt < 120000) { randomFire({ scale:rand(.8, 1.2) }); if (Math.random() < .5) setTimeout(() => randomFire({ scale:rand(.7, 1) }), 250); }
       else randomFire({ far:true, scale:rand(.45, .7) });
     }
   }
   const fast = state === 'party' && Date.now() - partyAt < 120000;
-  setTimeout(ambient, fast ? rand(1600, 3200) : rand(5000, 10000));
+  setTimeout(ambient, fast ? rand(500, 1100) : rand(5000, 10000));
 }
 function shootingStar() {
   if (!RM && !document.hidden) {
