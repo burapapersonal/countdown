@@ -316,6 +316,12 @@
   #mute.hidden { opacity:0; pointer-events:none; }
   #mute .slash { opacity:0; } #mute.muted .wave { opacity:0; } #mute.muted .slash { opacity:1; }
 
+  #song { position:fixed; left:10px; bottom:max(8px, env(safe-area-inset-bottom)); width:min(260px, 40vw); aspect-ratio:16/9; z-index:3;
+          border-radius:14px; overflow:visible; box-shadow:0 10px 30px rgba(5,3,25,.45); }
+  #song iframe { width:100%; height:100%; border:0; border-radius:14px; display:block; }
+  .songx { position:absolute; top:-12px; right:-12px; width:30px; height:30px; border-radius:50%; border:0; cursor:pointer;
+           background:#fffaf2; color:var(--deep); display:grid; place-items:center; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  .songx svg { width:14px; height:14px; }
   #cast { transform-box:fill-box; transform-origin:50% 100%; }
   @media (min-aspect-ratio: 1/1) { #cast { transform:scale(1.4); } }
   @media (max-width:520px) {
@@ -589,6 +595,8 @@ const params = new URLSearchParams(location.search);
 const CONFIG = {
   her: params.get('to')   || 'ป๋วย',
   me:  params.get('from') || 'หมี',
+  // เพลงที่อยากให้เล่น: ใส่ลิงก์ YouTube (หรือ ?yt=ลิงก์ ต่อท้าย URL) ปล่อยว่าง = ใช้เพลงแจ๊สของหน้าเว็บ
+  youtube: params.get('yt') || '',
   utcOffsetHours: 7,                      // นับตามเวลาประเทศไทย
   formEndpoint: 'https://formspree.io/f/xppradav',   // คำอธิษฐานของป๋วยส่งเข้าเมลนี้
   // ข้อความบนการ์ดตอนเที่ยงคืน
@@ -746,7 +754,7 @@ const Music = (() => {
   let ctx, master, epOut, melOut, revIn, bassOut, drumOut, rainGain, noiseBuf, timer, fxOut;
   let nextBeat = 0, beat = 0, muted = false, mel = 3;
   const layers = { bass:0, drums:0, melody:0, rain:0 };
-  const BPM = 64, SPB = 60 / BPM;
+  const BPM = 92, SPB = 60 / BPM;
   const PROG = [
     { r:38, q:'m', v:[53,57,60,64] }, // Dm9
     { r:43, q:'7', v:[53,59,64,69] }, // G13
@@ -757,7 +765,7 @@ const Music = (() => {
     { r:38, q:'m', v:[53,57,60,64] }, // Dm9
     { r:43, q:'7', v:[53,59,64,68] }, // G7b9
   ];
-  const SCALE = [62,64,67,69,71,74,76,79];
+  const SCALE = [72,74,76,79,81,84,86,88];
   // Auld Lang Syne ในคีย์ C: ห้องแรกเป็นห้องนำ (โน้ตเก็บจังหวะที่บีต 3)
   const C_MAJ = { r:36, q:'M', v:[52,55,59,62] }, G13 = { r:43, q:'7', v:[53,59,64,69] }, C9 = { r:36, q:'7', v:[52,58,62,67] },
         F_MAJ = { r:41, q:'M', v:[57,60,64,67] }, D_M9 = { r:38, q:'m', v:[53,57,60,64] };
@@ -798,16 +806,16 @@ const Music = (() => {
     revIn = ctx.createGain(); revIn.gain.value = .45; revIn.connect(conv).connect(master);
 
     epOut = ctx.createGain(); epOut.gain.value = .6;
-    const epLp = ctx.createBiquadFilter(); epLp.type = 'lowpass'; epLp.frequency.value = 1500;
+    const epLp = ctx.createBiquadFilter(); epLp.type = 'lowpass'; epLp.frequency.value = 3400;
     const p1 = panner(.13, .35); epOut.connect(epLp).connect(p1); p1.connect(master); p1.connect(revIn);
 
     melOut = ctx.createGain(); melOut.gain.value = .55;
     const p2 = panner(.09, .5), melRev = ctx.createGain(); melRev.gain.value = 1.4;
-    const melLp = ctx.createBiquadFilter(); melLp.type = 'lowpass'; melLp.frequency.value = 1300;
+    const melLp = ctx.createBiquadFilter(); melLp.type = 'lowpass'; melLp.frequency.value = 3000;
     melOut.connect(melLp).connect(p2); p2.connect(master); p2.connect(melRev).connect(revIn);
 
     padOut = ctx.createGain(); padOut.gain.value = 1;
-    const padLp = ctx.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 750;
+    const padLp = ctx.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 1500;
     padOut.connect(padLp); padLp.connect(master); padLp.connect(revIn);
     bassOut = ctx.createGain(); bassOut.gain.value = .75; bassOut.connect(master);
     drumOut = ctx.createGain(); drumOut.gain.value = .3; drumOut.connect(master);
@@ -909,7 +917,7 @@ const Music = (() => {
     if (bi === 0) {
       ch.v.forEach((m, i) => ep(t + i * .03 + Math.random() * .015, m, .065, SPB * 3.4, epOut));
       pad(t, ch.v, SPB * 3.8);
-    } else if (bi === 2 && Math.random() < .2) ch.v.slice(1).forEach((m, i) => ep(off + i * .03, m, .03, SPB * 1.2, epOut));
+    } else if ((bi === 1 || bi === 3) && Math.random() < .65) ch.v.slice(1).forEach((m, i) => ep(off + i * .015, m + 12, .035, SPB * .45, epOut));
 
     if (layers.bass) {
       const third = ch.q === 'm' ? 3 : 4;
@@ -924,9 +932,9 @@ const Music = (() => {
       if (bi === 2 && Math.random() < .35) kick(off, .28);
     }
     if (layers.melody && !singing) for (const tt of [t, off]) {
-      if (Math.random() < .12) {
+      if (Math.random() < .3) {
         mel = Math.max(0, Math.min(SCALE.length - 1, mel + Math.floor(Math.random() * 5) - 2));
-        ep(tt, SCALE[mel], .045, SPB * 2.2, melOut);
+        ep(tt, SCALE[mel], .05, SPB * .9, melOut);
       }
     }
   }
@@ -1010,6 +1018,7 @@ const Music = (() => {
       for (const k of Object.keys(layers)) layers[k] = m[k] || 0;
 
     },
+    duck(on) { if (ctx) master.gain.setTargetAtTime(on || muted ? 0 : .9, ctx.currentTime, .4); },
     toggleMute() {
       muted = !muted;
       if (ctx) master.gain.setTargetAtTime(muted ? 0 : .9, ctx.currentTime, .3);
@@ -1163,6 +1172,7 @@ const ICONS = {
   heart: '<svg viewBox="-14 -14 28 26" fill="currentColor"><path d="M0 10C-14 0-14-12-6-12C-2-12 0-9 0-7C0-9 2-12 6-12C14-12 14 0 0 10Z"/></svg>',
   send:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M10 13l4.5-4.5"/></svg>',
   back:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   tap:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="9" r="2.2" fill="currentColor"/><path d="M12 2.5v2M12 13.5v2M5.5 9h2M16.5 9h2M7.4 4.4l1.4 1.4M15.2 12.2l1.4 1.4M16.6 4.4l-1.4 1.4M8.8 12.2l-1.4 1.4"/><path d="M12 18.5v3"/></svg>',
 };
 const card = $('card');
@@ -1300,7 +1310,7 @@ let lastBig = null;
 function enterCount() {
   state = 'count';
   pose('side', 'calm blush spark', 'there', 'soft');
-  Music.setMood({ bass:1, melody:1 });
+  Music.setMood({ bass:1, drums:1, melody:1 });
   if (current !== 'wish' && current !== 'sent') show('count');
 }
 function enterFinal() {
@@ -1346,10 +1356,22 @@ function heartShow() {
   setTimeout(() => randomFire({ kind:'heart' }), 1100);
   hugFor(9000); say('รัก{her}นะ');
 }
+const YT_ID = (() => { const m = String(CONFIG.youtube).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || String(CONFIG.youtube).match(/^([\w-]{11})$/); return m ? m[1] : ''; })();
+function openSong() {
+  if (!YT_ID || $('song')) return;
+  const box = document.createElement('div'); box.id = 'song';
+  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${YT_ID}?autoplay=1&playsinline=1&loop=1&playlist=${YT_ID}" title="เพลง"
+      allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <button class="songx" aria-label="ปิดเพลงนี้ กลับไปฟังแจ๊ส">${ICONS.close}</button>`;
+  box.querySelector('.songx').addEventListener('click', () => { box.remove(); Music.duck(false); });
+  document.body.append(box);
+  Music.duck(true);
+}
 function start() {
   if (started) return;
   started = true;
   Music.start(); $('mute').classList.remove('hidden');
+  openSong();
   if (state === 'party') { Music.auld(); finale(); hugFor(16000); say('สวัสดีปีใหม่!'); show('party'); }
   else { say('มานับด้วยกันนะ'); show('count'); }
 }
